@@ -1,0 +1,83 @@
+# HOPFAN — cPanel/Apache Production .htaccess
+# Place this file in public_html (or your document root for the domain).
+# -------------------------------------------------------------------
+
+# ─── HTTPS enforcement ──────────────────────────────────────────────
+# Uncomment after SSL certificate is installed and verified.
+# RewriteEngine On
+# RewriteCond %{HTTPS} off
+# RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# ─── Protect sensitive files ────────────────────────────────────────
+<FilesMatch "(^\.env|\.git|tsconfig.*\.json|package.*\.json|pnpm-lock\.yaml|MYSQL_SETUP_GUIDE\.md|CPANEL_PRODUCTION_DEPLOYMENT_GUIDE\.md|sltn\.md)">
+  Order allow,deny
+  Deny from all
+</FilesMatch>
+
+# Block access to source directories that should not be web-accessible
+RedirectMatch 403 ^/server(/|$)
+RedirectMatch 403 ^/database(/|$)
+RedirectMatch 403 ^/src(/|$)
+RedirectMatch 403 ^/node_modules(/|$)
+RedirectMatch 403 ^/uploads/videos(/.*)?$
+RedirectMatch 403 ^/uploads/thumbnails(/.*)?$
+RedirectMatch 403 ^/uploads/images(/.*)?$
+
+# ─── API proxy to Node.js backend ───────────────────────────────────
+# Route all /api/* requests to the Node.js backend running on its
+# designated port (set HOPFAN_API_PORT below to match cPanel setup).
+# Requires mod_proxy and mod_proxy_http to be enabled.
+RewriteEngine On
+RewriteCond %{REQUEST_URI} ^/api/
+RewriteRule ^api/(.*)$ http://localhost:5000/api/$1 [P,L]
+
+# ─── React SPA routing ──────────────────────────────────────────────
+# Send all non-file, non-directory requests to index.html so that
+# React Router handles client-side navigation.
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_URI} !^/api/
+RewriteRule ^ index.html [L]
+
+# ─── Static asset caching ───────────────────────────────────────────
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/html "access plus 0 seconds"
+  ExpiresByType application/javascript "access plus 1 year"
+  ExpiresByType text/css "access plus 1 year"
+  ExpiresByType image/jpeg "access plus 1 year"
+  ExpiresByType image/png "access plus 1 year"
+  ExpiresByType image/webp "access plus 1 year"
+  ExpiresByType image/svg+xml "access plus 1 year"
+  ExpiresByType font/woff2 "access plus 1 year"
+</IfModule>
+
+# ─── Security headers ───────────────────────────────────────────────
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  # Uncomment after verifying HTTPS is working:
+  # Header always set Strict-Transport-Security "max-age=63072000; includeSubDomains"
+</IfModule>
+
+# ─── Media MIME types (video playback & modern image formats) ────────
+<IfModule mod_mime.c>
+  AddType video/mp4 .mp4 .m4v
+  AddType video/webm .webm
+  AddType video/quicktime .mov
+  AddType image/webp .webp
+</IfModule>
+
+# Ensure Apache does not strip Accept-Ranges header needed for video seeking
+<IfModule mod_headers.c>
+  <FilesMatch "\.(mp4|m4v|webm|mov)$">
+    Header set Accept-Ranges "bytes"
+  </FilesMatch>
+</IfModule>
+
+# ─── Compression ────────────────────────────────────────────────────
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json
+</IfModule>

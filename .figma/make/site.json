@@ -1,0 +1,10 @@
+{
+  "description": "HOPFAN is a Christian church that is dedicated to serving every generation. It also provides resources for Christian living, such as Bible studies, devotionals, and sermons.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

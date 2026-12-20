@@ -1,0 +1,51 @@
+{
+  "name": "figma-make-app",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "format": "oxfmt",
+    "server": "tsx server/index.ts",
+    "server:dev": "tsx watch server/index.ts",
+    "server:prod": "node --enable-source-maps dist-server/server/index.js",
+    "build:server": "tsc --project tsconfig.server.json && node server/scripts/postbuild.js",
+    "build:all": "npm run build && npm run build:server",
+    "typecheck": "tsc --noEmit",
+    "db:seed": "tsx server/scripts/seed.ts",
+    "admin:create": "tsx server/scripts/create-admin.ts",
+    "test:media": "tsx tests/mediaUrl.test.ts"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.7",
+    "express": "^5.3.0",
+    "lucide-react": "^1.47.0",
+    "multer": "^2.4.0",
+    "mysql2": "^3.24.5",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-router": "^8.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.0.0",
+    "@types/bcryptjs": "^3.0.0",
+    "@types/cookie-parser": "^1.4.10",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/multer": "^2.3.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^6.0.0",
+    "oxfmt": "^0.2.0",
+    "tailwindcss": "^4.0.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.7.0",
+    "vite": "^8.0.5"
+  }
+}
