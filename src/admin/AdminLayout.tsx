@@ -14,7 +14,7 @@ const navigation = [
   { label: "Community Impact", to: "/admin/content/community" },
   { label: "Prayer Requests", to: "/admin/inbox/prayer" },
   { label: "Contact Messages", to: "/admin/inbox/contact" },
-  { label: "Account & Settings", to: "/admin/settings" },
+  // { label: "Account & Settings", to: "/admin/settings" },
   { label: "Audit Log", to: "/admin/audit" },
 ];
 

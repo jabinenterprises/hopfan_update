@@ -14,6 +14,7 @@ import {
 } from "../components/ui/FormControls";
 import ImageUploadField from "../components/ui/ImageUploadField";
 import DatePicker from "../components/ui/DatePicker";
+import SpeakerCombobox from "../components/ui/SpeakerCombobox";
 import { validateImageUrl } from "../utils/urlValidator";
 import { formatToDDMMYYYY, isValidDDMMYYYY } from "../utils/dateFormatter";
 import { resolveMediaUrl } from "../utils/mediaUrl";
@@ -129,6 +130,47 @@ export default function ContentManager() {
   const [dateError, setDateError] = useState("");
   const originalDateRef = useRef("");
 
+  // Leadership speaker options (for Sermons form editable dropdown)
+  const [leadershipNames, setLeadershipNames] = useState<string[]>([]);
+  const [leadershipLoading, setLeadershipLoading] = useState(false);
+  const [leadershipError, setLeadershipError] = useState("");
+
+  const loadLeadershipNames = useCallback(async () => {
+    setLeadershipLoading(true);
+    setLeadershipError("");
+    try {
+      const result = await api.listContent("leadership", { pageSize: 100 });
+      const seen = new Set<string>();
+      const names: string[] = [];
+      for (const leader of result.data ?? []) {
+        const name = (leader.title ?? "").trim();
+        if (!name) continue;
+        const key = name.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          names.push(name);
+        }
+      }
+      names.sort((a, b) => a.localeCompare(b));
+      setLeadershipNames(names);
+    } catch (reason) {
+      setLeadershipNames([]);
+      setLeadershipError(
+        reason instanceof Error && reason.message
+          ? `Could not load leadership names: ${reason.message}`
+          : "Could not load leadership names."
+      );
+    } finally {
+      setLeadershipLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (type === "sermons") {
+      loadLeadershipNames();
+    }
+  }, [type, loadLeadershipNames]);
+
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
@@ -180,6 +222,7 @@ export default function ContentManager() {
     }
 
     if (type === "sermons") {
+      loadLeadershipNames();
       if (record.videoUrl) {
         if (record.videoFileName || isUploadedLocalVideoUrl(record.videoUrl)) {
           setVideoSourceType("upload");
@@ -595,6 +638,7 @@ export default function ContentManager() {
         delete payload.date;
       }
       if (type === "sermons") {
+        payload.speaker = (editor.speaker ?? "").trim();
         if (videoSourceType === "none") {
           payload.videoUrl = "";
           payload.videoFileName = "";
@@ -801,8 +845,8 @@ export default function ContentManager() {
                         onChange={(event) => setEditor({ ...editor, status: event.target.value as PublishStatus })}
                       >
                         <option value="draft">Draft</option>
-                        <option value="published">Published</option>
-                        <option value="archived">Archived</option>
+                        <option value="published">Publish</option>
+                        <option value="archived">Archive</option>
                       </SelectInput>
                     </FormGroup>
 
@@ -823,9 +867,7 @@ export default function ContentManager() {
                         {dateError ? (
                           <FormErrorMessage>{dateError}</FormErrorMessage>
                         ) : (
-                          <FormHelperText>
-                            Format: DD-MM-YYYY (e.g. 20-09-2026)
-                          </FormHelperText>
+                          <></>
                         )}
                       </FormGroup>
                     ) : (
@@ -858,11 +900,16 @@ export default function ContentManager() {
                     {type === "sermons" && (
                       <FormGroup>
                         <FormLabel htmlFor="record-speaker">Speaker</FormLabel>
-                        <TextInput
+                        <SpeakerCombobox
                           id="record-speaker"
                           value={editor.speaker ?? ""}
-                          onChange={(event) => setEditor({ ...editor, speaker: event.target.value })}
-                          placeholder="e.g. Pastor David"
+                          onChange={(nextSpeaker) => setEditor({ ...editor, speaker: nextSpeaker })}
+                          options={leadershipNames}
+                          loading={leadershipLoading}
+                          error={leadershipError}
+                          onRetry={loadLeadershipNames}
+                          placeholder="Select a leader or type speaker name"
+                          disabled={saving}
                         />
                       </FormGroup>
                     )}
@@ -1261,7 +1308,7 @@ export default function ContentManager() {
                     </div>
                   )}
 
-                  <div className="pt-2 border-t border-gray-200">
+                  {/* <div className="pt-2 border-t border-gray-200">
                     <label
                       htmlFor="record-image"
                       className="block text-xs font-medium text-church-medium-gray mb-1"
@@ -1284,7 +1331,7 @@ export default function ContentManager() {
                     <p className="text-[11px] text-church-medium-gray mt-1">
                       Optional. Accepts absolute URLs (e.g. https://example.com/image.jpg) or application paths (e.g. /api/v1/thumbnails/...).
                     </p>
-                  </div>
+                  </div> */}
                 </div>
               ) : (
                 <ImageUploadField
